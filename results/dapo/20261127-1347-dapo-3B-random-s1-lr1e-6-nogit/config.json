@@ -1,0 +1,1 @@
+{"model": "Qwen/Qwen2.5-3B-Instruct", "out": "runs/20261127-1347-dapo-3B-random-s1-lr1e-6-nogit", "reward": "random", "steps": 150, "groups": 8, "G": 8, "lr": 1e-06, "max_new_tokens": 768, "chunk_tokens": 2000, "ckpt": [50, 100, 150], "seed": 1}

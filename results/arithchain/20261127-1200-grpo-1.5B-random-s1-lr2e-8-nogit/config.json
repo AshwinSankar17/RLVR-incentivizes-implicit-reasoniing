@@ -1,0 +1,1 @@
+{"model": "Qwen/Qwen2.5-1.5B-Instruct", "out": "runs/20261127-1200-grpo-1.5B-random-s1-lr2e-8-nogit", "reward": "random", "steps": 100, "train_prompts": 256, "probe": 48, "groups": 16, "G": 8, "lr": 2e-08, "eval_every": 5, "eval_samples": 16, "modulus": 5, "seed": 1}

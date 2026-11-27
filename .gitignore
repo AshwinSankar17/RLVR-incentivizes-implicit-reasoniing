@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.ruff_cache/
+# run outputs and checkpoints live outside the repo; these catch strays
+runs/
+wandb/
+logs/
+*.sqsh
+graphify-out/
+# datasets are rebuilt by experiments/dapo/prep_math_data.py and are not redistributed here
+experiments/data/
+# cluster job files and logs
+experiments/dapo_ops/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+.preview/

@@ -1,0 +1,70 @@
+[project]
+name = "rlvr-incentivizes-implicit-reasoning"
+version = "0.1.0"
+description = "Course report and experiments re-examining Theorem 1 of Wen et al. (arXiv:2506.14245)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.9",
+    "numpy",
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "transformers>=5.0",
+]
+
+# torch comes from exactly one of these extras: `cpu` (laptops, CI) or `cu128` (GPU nodes).
+[project.optional-dependencies]
+cpu = ["torch>=2.7"]
+cu128 = ["torch>=2.7"]
+
+[dependency-groups]
+dev = ["ruff>=0.8", "pyright>=1.1.390", "pre-commit>=4"]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'"]
+conflicts = [[{ extra = "cpu" }, { extra = "cu128" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu128", extra = "cu128" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["experiments/dapo_ops", "experiments/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]   # ruff format owns line length
+
+[tool.ruff.lint.per-file-ignores]
+# The experiment scripts are kept as they ran. These style rules would need code changes that
+# cannot be re-validated without repeating the GPU runs.
+"experiments/**" = ["B905", "UP031", "SIM115", "B023", "E731", "E741"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+include = ["experiments"]
+venvPath = "."
+venv = ".venv"
+# vllm is only present in the GPU image used for the DAPO evaluation, not in this environment
+reportMissingImports = "warning"
+# transformers and re type stubs are stricter than the scripts; reported, not enforced
+reportOptionalMemberAccess = "warning"
+reportArgumentType = "warning"
+reportAttributeAccessIssue = "warning"
+reportIndexIssue = "warning"
+reportOperatorIssue = "warning"
