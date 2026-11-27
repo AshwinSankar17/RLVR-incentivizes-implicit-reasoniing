@@ -38,9 +38,9 @@ uv run --extra cu128 python experiments/arithchain/llm_one_step.py \
   higher probability of correct reasoning does not follow from it; it depends on how the gradients of
   the two probabilities align under the model's parameterisation and optimiser.
 - On ArithChain, a synthetic arithmetic task where a program checks every reasoning step, answer-only
-  GRPO raises the probability of a correct chain of thought on held-out prompts from about 0.2 to 0.9
-  for Qwen2.5-Instruct models of 0.5B, 1.5B and 3B parameters. This holds for the 3B model although
-  its α and β are about equal.
+  GRPO raises the probability of a correct chain of thought on held-out prompts to between 0.87 and
+  0.97 for Qwen2.5-Instruct models of 0.5B, 1.5B and 3B parameters (from 0.21 to 0.89 for 1.5B). This
+  holds for the 3B model although its α and β are about equal.
 - Published experiments, including an audit of the LLM judge behind CoT-Pass@K, are consistent with
   the analysis.
 

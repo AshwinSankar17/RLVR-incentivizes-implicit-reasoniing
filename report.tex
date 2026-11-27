@@ -28,15 +28,15 @@
 
 \title{When Does Answer-Only Reward Improve Reasoning?\\[3pt]
 \large Re-examining Theorem~1 of ``RLVR Implicitly Incentivizes Correct Reasoning in Base LLMs''}
-\author{Ashwin Sankar\\ \small DA24S022 \and Sakshi Joshi\\ \small DA23D201}
-\date{\small IIT Madras\\ Course project report, November 2026\\ Code and logs: \url{https://github.com/AshwinSankar17/RLVR-incentivizes-implicit-reasoniing}}
+\author{Ashwin Sankar\\ DA24S022 \and Sakshi Joshi\\ DA23D201}
+\date{IIT Madras\\ Course project report, November 2026\\ Code and logs: \url{https://github.com/AshwinSankar17/RLVR-incentivizes-implicit-reasoniing}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
 \citet{wen2025rlvr} argue that reinforcement learning with verifiable rewards (RLVR) rewards correct chains of thought (CoTs) implicitly, although the reward checks only the final answer. Their Theorem~1 shows that, under GRPO, a correct CoT has positive expected advantage whenever it is more likely than an incorrect CoT to yield a correct answer ($\alpha>\beta$), and concludes that the probability of generating correct CoTs increases. We show that the advantage result holds exactly for every group size, but that the conclusion does not follow from it. The expected GRPO update is gradient ascent on the probability of a correct answer, so the probability of a correct CoT rises only if the two gradients are aligned under the model's parameterisation and optimiser. Under the natural gradient the conclusion holds, but the share of sound reasoning among correct answers cannot change. Under the vanilla gradient $\alpha>\beta$ is neither necessary nor sufficient. With shared parameters the outcome is determined by a likelihood kernel.
-We then train Qwen2.5 models (0.5B to 3B) with answer-only GRPO on a synthetic arithmetic task in which every reasoning step is checked by a program. On held-out prompts the probability of a correct CoT rises from about $0.2$ to $0.9$ and the share of sound reasoning among correct answers from about $0.4$ to above $0.9$, close to the values obtained with a step-checked reward. This agrees with the paper's empirical claim, but not with its explanation: the 3B model improves equally although $\alpha\approx\beta$, $\beta$ rises during training, and in every base model sound responses are far more probable than lucky ones, the condition identified by our analysis. Finally, we compare the analysis with published experiments from fifteen papers, including an audit in which the LLM judge used by the paper's metric accepts corrupted reasoning.
+We then train Qwen2.5 models (0.5B to 3B) with answer-only GRPO on a synthetic arithmetic task in which every reasoning step is checked by a program. For the 1.5B model, the held-out probability of a correct CoT rises from $0.21$ to $0.89$ and the share of sound reasoning among correct answers from $0.42$ to $0.92$, close to the values obtained with a step-checked reward; all three sizes end above $0.87$ and $0.92$. This agrees with the paper's empirical claim, but not with its explanation: the 3B model improves equally although $\alpha\approx\beta$, $\beta$ rises during training, and in every base model sound responses are far more probable than lucky ones, the condition identified by our analysis. Finally, we compare the analysis with published experiments from fifteen papers, including an audit in which the LLM judge used by the paper's metric accepts corrupted reasoning.
 \end{abstract}
 
 \section{Introduction}
@@ -282,22 +282,22 @@ The analysis leaves the effect of answer-only reward on reasoning to be determin
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.74\linewidth]{figures/grpo_eval_curves.pdf}
+\includegraphics[width=0.7\linewidth]{figures/grpo_eval_curves.pdf}
 \caption{Held-out evaluation during GRPO training of Qwen2.5-1.5B-Instruct at learning rate $2\times10^{-8}$ (thick lines: mean of two seeds; thin lines: individual seeds; 768 samples per point).}
 \label{fig:evalcurves}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.74\linewidth]{figures/grpo_train_curves.pdf}
+\includegraphics[width=0.7\linewidth]{figures/grpo_train_curves.pdf}
 \caption{Per-step statistics of the training batches (16 prompts $\times$ 8 samples) for the runs of \cref{fig:evalcurves}, as 5-step moving averages. Left: the reward received by each arm. Middle and right: answer and CoT accuracy of the same batches.}
 \label{fig:traincurves}
 \end{figure}
 
-\paragraph{Effect of answer-only reward.} \Cref{fig:evalcurves,fig:traincurves} show the 1.5B runs and \cref{tab:llm} summarises all models. With answer-only reward, held-out $P(\CC)$ rises from about $0.2$ to about $0.9$ and $P(\CC\mid\CA)$ from about $0.4$ to above $0.9$, for both seeds and both learning rates. The step-checked reward ends two to four points higher. Because the gain appears on held-out prompts, it does not reflect memorised answers. The result agrees with the empirical claim of \citet{wen2025rlvr}, in a setting where CoT correctness is verified without a judge.
+\paragraph{Effect of answer-only reward.} \Cref{fig:evalcurves,fig:traincurves} show the 1.5B runs and \cref{tab:llm} summarises all models. With answer-only reward, the held-out $P(\CC)$ of the 1.5B model rises from about $0.2$ to about $0.9$ and $P(\CC\mid\CA)$ from about $0.4$ to above $0.9$, for both seeds and both learning rates. The step-checked reward ends two to four points higher. Because the gain appears on held-out prompts, it does not reflect memorised answers. The result agrees with the empirical claim of \citet{wen2025rlvr}, in a setting where CoT correctness is verified without a judge.
 
 \begin{table}[t]
-\centering\footnotesize
+\centering
 \begin{tabular}{@{}lllccc@{}}
 \toprule
 Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
@@ -305,15 +305,15 @@ Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
 0.5B & $2\times10^{-7}$ & answer only & $0.18\to0.91$ & $0.26\to0.87$ & $0.48\to0.92$ \\
  & & step-checked & $0.18\to0.91$ & $0.26\to0.88$ & $0.48\to0.92$ \\
  & & random & $0.18\to0.11$ & $0.26\to0.35$ & $0.48\to0.54$ \\
-\addlinespace
+\addlinespace[1pt]
 1.5B & $2\times10^{-8}$ & answer only & $0.43\to0.95$ & $0.21\to0.89$ & $0.42\to0.92$ \\
  & & step-checked & $0.43\to0.98$ & $0.21\to0.93$ & $0.42\to0.95$ \\
  & & random & $0.43\to0.40$ & $0.21\to0.14$ & $0.42\to0.29$ \\
-\addlinespace
+\addlinespace[1pt]
 1.5B & $2\times10^{-7}$ & answer only & $0.43\to0.98$ & $0.21\to0.93$ & $0.42\to0.94$ \\
  & & step-checked & $0.43\to0.99$ & $0.21\to0.95$ & $0.42\to0.96$ \\
  & & random & $0.43\to0.21$ & $0.21\to0.01$ & $0.42\to0.13$ \\
-\addlinespace
+\addlinespace[1pt]
 3B & $2\times10^{-7}$ & answer only & $0.40\to0.99$ & $0.62\to0.97$ & $0.64\to0.98$ \\
  & & step-checked & $0.40\to0.99$ & $0.62\to0.99$ & $0.64\to1.00$ \\
 \bottomrule
@@ -322,7 +322,7 @@ Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
 \label{tab:llm}
 \end{table}
 
-\paragraph{Role of the Logic Prior.} The 3B model starts with $\alpha\approx\beta$, for which \cref{lem:finiteG} gives correct CoTs no expected advantage. Its $P(\CC)$ and $P(\CC\mid\CA)$ nonetheless rise to $0.97$ and $0.98$ (\cref{tab:llm}), as in \cref{ex:reversal}. Concentration, the quantity identified in \cref{sec:vanilla}, is consistent with the direction of change. In every base model the sound correct responses are far more probable per sequence than the lucky ones: the mean log-probability is $-4.0$ against $-7.3$ for the 1.5B model, $-6.3$ against $-24.5$ for 0.5B, and $-1.0$ against $-2.3$ for 3B. Sound reasoning is thus concentrated and lucky answers are diffuse, which is the reverse of \cref{ex:counter}, and the rich-get-richer effect of \cref{prop:vanilla}(ii) then favours sound reasoning. The values of $\alpha$ and $\beta$ reported here are pooled over prompts, whereas the theorem is stated per prompt.
+\paragraph{Role of the Logic Prior.} The 3B model starts with $\alpha\approx\beta$, for which \cref{lem:finiteG} gives correct CoTs almost no expected advantage. Its $P(\CC)$ and $P(\CC\mid\CA)$ nonetheless rise to $0.97$ and $0.98$ (\cref{tab:llm}), as in \cref{ex:reversal}. Concentration, the quantity identified in \cref{sec:vanilla}, is consistent with the direction of change. In every base model the sound correct responses are far more probable per sequence than the lucky ones: the mean log-probability is $-4.0$ against $-7.3$ for the 1.5B model, $-6.3$ against $-24.5$ for 0.5B, and $-1.0$ against $-2.3$ for 3B. Sound reasoning is thus concentrated and lucky answers are diffuse, which is the reverse of \cref{ex:counter}, and the rich-get-richer effect of \cref{prop:vanilla}(ii) then favours sound reasoning. The values of $\alpha$ and $\beta$ reported here are pooled over prompts, whereas the theorem is stated per prompt.
 
 \paragraph{Single-update test.} To test \cref{cor:B} directly, we sampled 32 responses for each of 300 training and 100 held-out prompts, computed one GRPO gradient from half of the training samples, applied it, and estimated the change on the other half and on the held-out prompts by importance weighting. For the 1.5B model, a normalised SGD step of size $10^{-3}$ changes $p$ by $+0.064$, $p_c$ by $+0.058$ and $P(\CC\mid\CA)$ by $+0.048$ on training prompts (95\% bootstrap interval for the last: $[+0.043,+0.054]$), and by $+0.068$, $+0.061$ and $+0.055$ $[+0.048,+0.062]$ on held-out prompts. A sign step, which is what Adam's first update amounts to, gives the same signs, as does the 0.5B model ($+0.049$ and $+0.068$ for $P(\CC\mid\CA)$ on training and held-out prompts). The effective sample size of the weights is above $84\%$ in all these cases. The gradients of $p_c$ and $p$ are therefore aligned in these models. Since the conditional share changes, the reward-measurable dynamics of \cref{sec:replicator} do not describe them.
 
@@ -337,7 +337,7 @@ Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
 \end{minipage}
 \end{figure}
 
-\paragraph{Evolution of $\alpha$ and $\beta$.} The paper expects $\alpha$ to grow and $\beta$ to shrink during training. \Cref{fig:alphabeta} shows $\alpha\to1$ and $\beta$ rising from $0.30$ to about $0.7$, as \cref{prop:replicator}(iii) predicts: the flawed responses that survive are those that still reach the right answer. At the higher learning rate the answer-only runs reach $P(\CA)\ge0.999$ on the training probe, after which almost no group has a non-zero advantage, and $P(\CC\mid\CA)$ stops at $0.96$ and $0.98$, against $0.995$ and $0.999$ for the step-checked runs. The residual is analogous to, but much smaller than, the plateau in the paper's own runs (\cref{sec:ev-ceiling}).
+\paragraph{Evolution of $\alpha$ and $\beta$.} The paper expects $\alpha$ to grow and $\beta$ to shrink during training. \Cref{fig:alphabeta} shows $\alpha\to1$ and $\beta$ rising from $0.30$ to about $0.7$, as in the limit of \cref{prop:replicator}(iii): the flawed responses that survive are those that still reach the right answer. At the higher learning rate the answer-only runs reach $P(\CA)\ge0.999$ on the training probe, after which almost no group has a non-zero advantage, and $P(\CC\mid\CA)$ stops at $0.96$ and $0.98$, against $0.995$ and $0.999$ for the step-checked runs. The residual is analogous to, but much smaller than, the plateau in the paper's own runs (\cref{sec:ev-ceiling}).
 
 \paragraph{Random-reward control.} The control is unstable. At the lower learning rate the 1.5B model stays near its starting accuracy while $P(\CC)$ drifts down (\cref{tab:llm}). At the higher rate the two seeds end at $P(\CA)=0.07$ and $0.34$, and the single 3B run swings between $0.02$ (step 20) and $0.88$ (step 50). The expected update is zero by \cref{lem:finiteG}, but the sampled update is a random walk large enough to change the policy. With one or two seeds, the runs show only that the reward arms differ from the control in the direction and consistency of the change.
 
@@ -355,7 +355,7 @@ The plateau matches the limit in \cref{prop:replicator}(iii): once $p\to1$ the u
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.64\linewidth]{figures/wen_fig4_training_dynamics.pdf}
+\includegraphics[width=0.58\linewidth]{figures/wen_fig4_training_dynamics.pdf}
 \caption{Training dynamics reproduced from \citet{wen2025rlvr} (their Fig.~4; CC~BY~4.0): per-prompt distributions over fully optimised DAPO training questions. $P(\CA)$ (blue) reaches $1$ for most questions. The central marker of the judged $P(\CC\mid\CA)$ (orange) rises from about $0.5$ and then stays near $0.7$.}
 \label{fig:wen4}
 \end{figure}
@@ -367,7 +367,7 @@ Coverage studies count which questions are solved at least once in $K$ samples. 
 
 \citet{wu2025leash} (we cite their fifth version) match verified successes question by question between base and RLVR models. Across six comparisons of 1.5B--14B models, RLVR retains most questions the base model can solve (their retention rate is about $0.93$--$0.99$), and newly solved questions make up at most $2\%$ of RLVR successes. Losses exceed gains in every model-level aggregate. For example, ProRL-1.5B-v2 loses 175 questions while gaining 48. \citet{yue2025does} report the same asymmetry for a SimpleRLZoo-trained model on AIME~2024 at $K=1024$: $13.3\%$ of problems are solved only by the base model and none only by the RL model. \citet{qin2025decomposing} call it a ``coverage wall'': with 64 samples per problem, GRPO on Qwen2.5-1.5B-Instruct unlocks two new training problems and no new test problem. \citet{yang2026crossovers} cautions that with paired inference only one of nine public RLVR checkpoints shows a statistically supported Pass@$K$ crossover, and finds that where late-$K$ loss is real it comes from ``a 2\%--3\% minority of base-solved prompts collapsing onto a repeated modal wrong answer.''
 
-Negligible expansion is predicted by every per-prompt mechanism. Shrinkage is not, since reward-measurable dynamics cannot produce it: losing prompts requires either the rich-get-richer bias of \cref{prop:vanilla}, with a wrong answer as the mode, or cross-prompt coupling. \citet{song2025outcome} provide evidence for the coupling. They note that if training were independent across questions, RL could never fall below the base model on unsolved questions, since those receive zero gradient. They then measure that RL lowers the number of distinct answers sampled on average and yields ``even lower diversity on the unsolved questions,'' which they call a ``transfer of diversity degradation.'' This transfer indicates that the kernel $K_M$ between responses to different prompts is substantial, and that it propagates concentration. \citet{matsutani2025squeezes} see the same concentration in reasoning paths, where RL steepens the decay of step-visitation frequency about $2.5$-fold.
+Every per-prompt mechanism predicts negligible expansion, so that observation does not discriminate between them. Shrinkage does, since reward-measurable dynamics cannot produce it: losing prompts requires either the rich-get-richer bias of \cref{prop:vanilla}, with a wrong answer as the mode, or cross-prompt coupling. \citet{song2025outcome} provide evidence for the coupling. They note that if training were independent across questions, RL could never fall below the base model on unsolved questions, since those receive zero gradient. They then measure that RL lowers the number of distinct answers sampled on average and yields ``even lower diversity on the unsolved questions,'' which they call a ``transfer of diversity degradation.'' This transfer indicates that the kernel $K_M$ between responses to different prompts is substantial, and that it propagates concentration. \citet{matsutani2025squeezes} see the same concentration in reasoning paths, where RL steepens the decay of step-visitation frequency about $2.5$-fold.
 
 These studies count correct answers, whereas the claim of \citet{wen2025rlvr} concerns reasoning. The only manual check of CoTs that we found is by \citet{yue2025does}: on the hardest AIME~2024 questions, after filtering out guessable ones, the base model answered seven, and five of the six unambiguous cases had at least one correct CoT; the RL model answered six, four with a correct CoT. The sample is small and comes from a 7B model, but it gives no indication that the base model's successes at large $K$ are mostly lucky.
 
@@ -431,32 +431,33 @@ Part (A) of Theorem~1 holds for every group size. Part (B) requires an additiona
 The effect of RLVR on reasoning therefore appears to depend on a property of the base model that can be measured before training, namely how concentrated and how widely shared its sound reasoning is relative to its shortcuts. On our task this property favoured sound reasoning. Whether it does so for larger models on harder tasks, where the paper's own runs retain a substantial share of flawed reasoning, remains to be measured.
 
 \clearpage
-\begin{thebibliography}{99}\setlength{\itemsep}{2pt}\small
-\bibitem[Agarwal et~al.(2021)]{agarwal2021theory} A.~Agarwal, S.~M. Kakade, J.~D. Lee, and G.~Mahajan. On the theory of policy gradient methods: Optimality, approximation, and distribution shift. \emph{JMLR}, 22(98), 2021.
+\setlength{\bibsep}{1pt}
+\begin{thebibliography}{99}
+\bibitem[Agarwal et~al.(2021)]{agarwal2021theory} A.~Agarwal et~al. On the theory of policy gradient methods: Optimality, approximation, and distribution shift. \emph{JMLR}, 22(98), 2021.
 \bibitem[Ahmadian et~al.(2024)]{ahmadian2024back} A.~Ahmadian et~al. Back to basics: Revisiting REINFORCE-style optimization for learning from human feedback in LLMs. In \emph{ACL}, 2024.
-\bibitem[Chen et~al.(2025)]{chen2025reasoning} Y.~Chen, J.~Benton, A.~Radhakrishnan, et~al. Reasoning models don't always say what they think. \emph{arXiv:2505.05410}, 2025.
-\bibitem[Dekoninck et~al.(2025)]{dekoninck2025open} J.~Dekoninck, I.~Petrov, K.~Minchev, et~al. The Open Proof Corpus: A large-scale study of LLM-generated mathematical proofs. \emph{arXiv:2506.21621}, 2025.
+\bibitem[Chen et~al.(2025)]{chen2025reasoning} Y.~Chen et~al. Reasoning models don't always say what they think. \emph{arXiv:2505.05410}, 2025.
+\bibitem[Dekoninck et~al.(2025)]{dekoninck2025open} J.~Dekoninck et~al. The Open Proof Corpus: A large-scale study of LLM-generated mathematical proofs. \emph{arXiv:2506.21621}, 2025.
 \bibitem[Hofbauer and Sigmund(1998)]{hofbauer1998evolutionary} J.~Hofbauer and K.~Sigmund. \emph{Evolutionary Games and Population Dynamics}. Cambridge University Press, 1998.
 \bibitem[Jacot et~al.(2018)]{jacot2018neural} A.~Jacot, F.~Gabriel, and C.~Hongler. Neural tangent kernel: Convergence and generalization in neural networks. In \emph{NeurIPS}, 2018.
 \bibitem[Kakade(2001)]{kakade2001natural} S.~M. Kakade. A natural policy gradient. In \emph{NeurIPS}, 2001.
-\bibitem[Kool et~al.(2019)]{kool2019buy} W.~Kool, H.~van Hoof, and M.~Welling. Buy 4 REINFORCE samples, get a baseline for free! \emph{ICLR Workshop on Deep RL Meets Structured Prediction}, 2019.
+\bibitem[Kool et~al.(2019)]{kool2019buy} W.~Kool, H.~van Hoof, and M.~Welling. Buy 4 REINFORCE samples, get a baseline for free! \emph{ICLR Workshop}, 2019.
 \bibitem[Liu et~al.(2025)]{liu2025understanding} Z.~Liu et~al. Understanding R1-Zero-like training: A critical perspective. \emph{arXiv:2503.20783}, 2025.
-\bibitem[Matsutani et~al.(2025)]{matsutani2025squeezes} K.~Matsutani, S.~Takashiro, G.~Minegishi, T.~Kojima, Y.~Iwasawa, and Y.~Matsuo. RL squeezes, SFT expands: A comparative study of reasoning LLMs. \emph{arXiv:2509.21128}, 2025. Accepted at ICLR 2026.
-\bibitem[Mei et~al.(2020)]{mei2020global} J.~Mei, C.~Xiao, C.~Szepesv\'ari, and D.~Schuurmans. On the global convergence rates of softmax policy gradient methods. In \emph{ICML}, 2020.
-\bibitem[Qin et~al.(2025)]{qin2025decomposing} T.~Qin, C.~F. Park, M.~Kwun, et~al. Decomposing elements of problem solving: What ``math'' does RL teach? \emph{arXiv:2505.22756}, 2025.
-\bibitem[Ran-Milo et~al.(2026)]{ranmilo2026outcome} Y.~Ran-Milo, Y.~Alexander, S.~Mendel, and N.~Cohen. Outcome-based RL provably leads Transformers to reason, but only with the right data. \emph{arXiv:2601.15158}, 2026.
+\bibitem[Matsutani et~al.(2025)]{matsutani2025squeezes} K.~Matsutani et~al. RL squeezes, SFT expands: A comparative study of reasoning LLMs. \emph{arXiv:2509.21128}, 2025.
+\bibitem[Mei et~al.(2020)]{mei2020global} J.~Mei et~al. On the global convergence rates of softmax policy gradient methods. In \emph{ICML}, 2020.
+\bibitem[Qin et~al.(2025)]{qin2025decomposing} T.~Qin et~al. Decomposing elements of problem solving: What ``math'' does RL teach? \emph{arXiv:2505.22756}, 2025.
+\bibitem[Ran-Milo et~al.(2026)]{ranmilo2026outcome} Y.~Ran-Milo et~al. Outcome-based RL provably leads Transformers to reason, but only with the right data. \emph{arXiv:2601.15158}, 2026.
 \bibitem[Ren and Sutherland(2025)]{ren2025learning} Y.~Ren and D.~J. Sutherland. Learning dynamics of LLM finetuning. In \emph{ICLR}, 2025.
 \bibitem[Shao et~al.(2024)]{shao2024deepseekmath} Z.~Shao et~al. DeepSeekMath: Pushing the limits of mathematical reasoning in open language models. \emph{arXiv:2402.03300}, 2024.
-\bibitem[Shao et~al.(2025)]{shao2025spurious} R.~Shao, S.~S. Li, R.~Xin, et~al. Spurious rewards: Rethinking training signals in RLVR. \emph{arXiv:2506.10947}, 2025.
+\bibitem[Shao et~al.(2025)]{shao2025spurious} R.~Shao et~al. Spurious rewards: Rethinking training signals in RLVR. \emph{arXiv:2506.10947}, 2025.
 \bibitem[Song et~al.(2025)]{song2025outcome} Y.~Song, J.~Kempe, and R.~Munos. Outcome-based exploration for LLM reasoning. \emph{arXiv:2509.06941}, 2025.
-\bibitem[Ta\c{s}alt{\i} et~al.(2026)]{tasalti2026audit} T.~T. Ta\c{s}alt{\i}, B.~H\"udaverdi, and D.~Semedo. Does CoT-Pass@k really check the CoT? A multilingual mathematical audit. \emph{arXiv:2609.32622}, 2026. MRL workshop at EMNLP 2026.
-\bibitem[Wen et~al.(2025)]{wen2025rlvr} X.~Wen, Z.~Liu, S.~Zheng, et~al. Reinforcement learning with verifiable rewards implicitly incentivizes correct reasoning in base LLMs. \emph{arXiv:2506.14245v2}, 2025.
-\bibitem[Wu et~al.(2025a)]{wu2025leash} F.~Wu, W.~Xuan, D.~Xing, et~al. The invisible leash: Why RLVR may or may not escape its origin. \emph{arXiv:2507.14843v5}, 2025.
-\bibitem[Wu et~al.(2025b)]{wu2025memorization} M.~Wu, Z.~Zhang, Q.~Dong, et~al. Reasoning or memorization? Unreliable results of reinforcement learning due to data contamination. \emph{arXiv:2507.10532}, 2025. AAAI 2026.
+\bibitem[Ta\c{s}alt{\i} et~al.(2026)]{tasalti2026audit} T.~T. Ta\c{s}alt{\i}, B.~H\"udaverdi, and D.~Semedo. Does CoT-Pass@k really check the CoT? A multilingual mathematical audit. \emph{arXiv:2609.32622}, 2026.
+\bibitem[Wen et~al.(2025)]{wen2025rlvr} X.~Wen et~al. Reinforcement learning with verifiable rewards implicitly incentivizes correct reasoning in base LLMs. \emph{arXiv:2506.14245v2}, 2025.
+\bibitem[Wu et~al.(2025a)]{wu2025leash} F.~Wu et~al. The invisible leash: Why RLVR may or may not escape its origin. \emph{arXiv:2507.14843v5}, 2025.
+\bibitem[Wu et~al.(2025b)]{wu2025memorization} M.~Wu et~al. Reasoning or memorization? Unreliable results of reinforcement learning due to data contamination. \emph{arXiv:2507.10532}, 2025.
 \bibitem[Yang(2026)]{yang2026crossovers} C.~Yang. When pass@$k$ crossovers are real -- and why: Paired inference and the Markov kernel of RLVR. \emph{arXiv:2609.22547}, 2026.
 \bibitem[Yu et~al.(2025)]{yu2025dapo} Q.~Yu et~al. DAPO: An open-source LLM reinforcement learning system at scale. \emph{arXiv:2503.14476}, 2025.
-\bibitem[Yu et~al.(2026)]{yu2026outcome} Q.~Yu, A.~Tartaglini, P.~Hase, C.~Guestrin, and C.~Potts. Outcome rewards do not guarantee verifiable or causally important reasoning. \emph{arXiv:2604.22074}, 2026.
-\bibitem[Yue et~al.(2025)]{yue2025does} Y.~Yue, Z.~Chen, R.~Lu, et~al. Does reinforcement learning really incentivize reasoning capacity in LLMs beyond the base model? \emph{arXiv:2504.13837}, 2025.
+\bibitem[Yu et~al.(2026)]{yu2026outcome} Q.~Yu et~al. Outcome rewards do not guarantee verifiable or causally important reasoning. \emph{arXiv:2604.22074}, 2026.
+\bibitem[Yue et~al.(2025)]{yue2025does} Y.~Yue et~al. Does reinforcement learning really incentivize reasoning capacity in LLMs beyond the base model? \emph{arXiv:2504.13837}, 2025.
 \end{thebibliography}
 
 \end{document}
