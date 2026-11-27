@@ -29,7 +29,7 @@
 \title{When Does Answer-Only Reward Improve Reasoning?\\[3pt]
 \large Re-examining Theorem~1 of ``RLVR Implicitly Incentivizes Correct Reasoning in Base LLMs''}
 \author{Ashwin Sankar\\ \small DA24S022 \and Sakshi Joshi\\ \small DA23D201}
-\date{\small IIT Madras\\ Course project report, November 2026}
+\date{\small IIT Madras\\ Course project report, November 2026\\ Code and logs: \url{https://github.com/AshwinSankar17/RLVR-incentivizes-implicit-reasoniing}}
 
 \begin{document}
 \maketitle
@@ -46,18 +46,17 @@ A widely discussed observation about RLVR is that RL-tuned models beat their bas
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.58\linewidth,trim=0 0 1055 0,clip]{figures/wen_fig2_cot_passk.pdf}
+\includegraphics[width=0.46\linewidth,trim=0 0 1055 0,clip]{figures/wen_fig2_cot_passk.pdf}
 \caption{Pass@$K$ and CoT-Pass@$K$ on AIME, reproduced from \citet{wen2025rlvr} (their Fig.~2, cropped to the two AIME panels; CC~BY~4.0). Top: Pass@$K$ of the base model Qwen2.5-32B approaches that of DAPO-Qwen-32B as $K$ grows. Bottom: under CoT-Pass@$K$, which also requires an LLM judge to accept the reasoning, the RL-tuned model stays ahead at every $K$. Shaded bands span the any-correct and all-correct aggregation of three judge verdicts.}
 \label{fig:wen2}
 \end{figure}
 
-This report examines Theorem~1. We ask what the theorem establishes, which assumptions its conclusion requires, and whether it accounts for the training dynamics that the paper presents as support. \Cref{sec:A,sec:B,sec:regimes} analyse the theorem. \Cref{sec:llm} reports GRPO runs on Qwen2.5 models of up to 3B parameters, on a task whose reasoning steps a program can verify. \Cref{sec:evidence} compares the predictions of the analysis with experiments published by \citet{wen2025rlvr} and fourteen other groups. We make four contributions.
-
-\begin{enumerate}
-\item We show that the advantage part of Theorem~1 holds exactly for every group size $G\ge2$ and for every zero-sum, sign-consistent advantage estimator, including GRPO, Dr.\,GRPO and RLOO (\cref{lem:finiteG}).
-\item We show that the expected GRPO update is gradient ascent on the probability $p$ of a correct answer (\cref{prop:ascent}). The probability $p_c$ of a correct CoT therefore rises if and only if its gradient is aligned with that of $p$ under the optimiser's preconditioner. We work this condition out for three parameterisations (\cref{sec:regimes}): under the natural gradient the theorem's conclusion holds but $P(\CC\mid\CA)$ cannot change; under the vanilla gradient $\alpha>\beta$ is neither necessary nor sufficient; with shared prefixes or parameters the outcome is set by a likelihood kernel.
-\item We train Qwen2.5 models with answer-only GRPO on a synthetic arithmetic task with exact step checking (\cref{sec:llm}). $P(\CC)$ and $P(\CC\mid\CA)$ rise on held-out prompts for all three model sizes, including one for which $\alpha\approx\beta$.
-\item We compare the predictions of each parameterisation with published results (\cref{sec:evidence}), among them an audit in which the judge behind CoT-Pass@$K$ accepts corrupted reasoning.
+This report examines Theorem~1: what it establishes, which assumptions its conclusion requires, and whether it accounts for the training dynamics that the paper presents as support. We make four contributions.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item The advantage part of Theorem~1 holds exactly for every group size $G\ge2$ and for every zero-sum, sign-consistent advantage estimator, including GRPO, Dr.\,GRPO and RLOO (\cref{lem:finiteG}).
+\item The expected GRPO update is gradient ascent on the probability $p$ of a correct answer (\cref{prop:ascent}), so the probability $p_c$ of a correct CoT rises if and only if its gradient is aligned with that of $p$ under the optimiser's preconditioner. \Cref{sec:regimes} works this condition out for three parameterisations.
+\item Answer-only GRPO on Qwen2.5 models, on a synthetic arithmetic task with exact step checking, raises $P(\CC)$ and $P(\CC\mid\CA)$ on held-out prompts for all three model sizes, including one for which $\alpha\approx\beta$ (\cref{sec:llm}).
+\item Published results from fifteen papers are compared with the predictions of each parameterisation (\cref{sec:evidence}).
 \end{enumerate}
 
 \section{Setting and Theorem~1}
@@ -104,7 +103,7 @@ In particular, part (A) of Theorem~1 holds exactly, at every $G\ge 2$, if and on
 
 \begin{remark}
 For GRPO with $G\to\infty$, $a_1\to\sqrt{(1-p)/p}$. The conditional advantage then becomes $(1-p_c)(\alpha-\beta)/\sqrt{p(1-p)}$. This is the paper's final expression, because its Eq.~14,
-$\sigma^2=(\alpha-\beta)^2p_c(1-p_c)+p_c\alpha(1-\alpha)+(1-p_c)\beta(1-\beta)$, is the law-of-total-variance decomposition of a Bernoulli$(p)$ variable and equals $p(1-p)$. The large-$G$ assumption is therefore unnecessary for the sign result. Normalisation choices (standard deviation or not, $\epsilon$, biased or unbiased variance) only rescale $a_1$ and cannot change any sign in this report.
+$\sigma^2=(\alpha-\beta)^2p_c(1-p_c)+p_c\alpha(1-\alpha)+(1-p_c)\beta(1-\beta)$, is the law-of-total-variance decomposition of a Bernoulli$(p)$ variable and equals $p(1-p)$. The large-$G$ assumption is therefore unnecessary for the sign result.
 \end{remark}
 
 \section{From advantages to probabilities}
@@ -175,7 +174,7 @@ We now evaluate \eqref{eq:alignment}--\eqref{eq:conditional} for three parameter
 \node at (1.6,-1.85) {\scriptsize wrong};
 \end{scope}
 \end{tikzpicture}
-\caption{The two policies used in our examples. Edge width is proportional to probability. Green edges lead to sound reasoning, red to a ``shortcut'' (wrong CoT, correct answer), grey to wrong answers. Both have $p_c=0.2$, $\alpha=1$, $\beta=0.125$, and $P(\CC\mid\CA)=2/3$. In (a) the diversity of sound reasoning sits at the first token. In (b) sound responses share a prefix. The quantities in Theorem~1 are the same for (a) and (b), but under vanilla policy gradient $P(\CC\mid\CA)$ falls monotonically in (a) and rises monotonically in (b) (\cref{sec:vanilla,sec:shared}).}
+\caption{The two policies used in our examples. Edge width is proportional to probability. Green edges lead to sound reasoning, red to a ``shortcut'' (wrong CoT, correct answer), grey to wrong answers. Both have $p_c=0.2$, $\alpha=1$, $\beta=0.125$, and $P(\CC\mid\CA)=2/3$. In (a) the diversity of sound reasoning sits at the first token; in (b) sound responses share a prefix. Under vanilla policy gradient $P(\CC\mid\CA)$ falls in (a) and rises in (b) (\cref{sec:vanilla,sec:shared}).}
 \label{fig:trees}
 \end{figure}
 
@@ -199,7 +198,7 @@ Suppose $\frac{d}{dt}\log\pi_t(y)=f_t(R(y))$ for some functions $f_t$; tabular n
 (iii) For GRPO with $\hat A=(R-\mu)/\sigma$, a correct sample in a group with $k\ge1$ failures has $\hat A=\sqrt{k/(G-k)}\ge(G-1)^{-1/2}$. Hence $a_1\ge(1-p^{G-1})(G-1)^{-1/2}$ and $w(p)=a_1/(1-p)\ge(G-1)^{-1/2}$, so $s_t\ge t/\sqrt{G-1}\to\infty$. The remaining limits follow from (i)--(ii). In particular, all surviving $c=0$ mass is lucky, so $\beta_t=\pi_t(R=1\mid c=0)\to1$.
 \end{proof}
 
-\Cref{prop:replicator} has three consequences for the paper's argument. First, in the regime where the conclusion of Theorem~1 holds exactly, $P(\CC\mid\CA)$, the quantity plotted in the paper's Fig.~4, is constant: a lucky correct answer and a sound one receive the same update, so answer-only reward cannot separate them. Second, $p_c$ converges to its initial conditional value $P_0(\CC\mid\CA)$, and no response outside the support of the base model gains mass. Third, the paper expects $\alpha$ to grow and $\beta$ to shrink during training, which would widen the gap that drives learning; here $\beta\to1$ and the gap closes.
+In the regime where the conclusion of Theorem~1 holds exactly, $P(\CC\mid\CA)$, the quantity plotted in the paper's Fig.~4, is therefore constant: a lucky correct answer and a sound one receive the same update, so answer-only reward cannot separate them. No response outside the support of the base model gains mass, and the gap $\alpha-\beta$, which the paper expects to widen during training, closes.
 
 \subsection{Vanilla policy gradient}
 \label{sec:vanilla}
@@ -226,14 +225,14 @@ Take the flat policy of \cref{fig:trees}(a): 100 sound responses at $0.002$ each
 \[
 \dot p_c=w(p)\big[\underbrace{4\times10^{-4}}_{Q_{\mathrm{sound}}}\cdot 0.7-0.2\,(0.0104-0.3\cdot 0.0111)\big]=-1.13\times10^{-3}\,w(p)<0,
 \]
-because the shortcut's collision mass ($0.01$) is 25 times that of all sound reasoning combined ($4\times10^{-4}$). The conditional share declines throughout training, and not only at initialisation: by \cref{prop:vanilla}(ii), the ratio of the shortcut to any sound response strictly increases for as long as $p<1$, so $P(\CC\mid\CA)=100\pi_{\mathrm{sound}}/(100\pi_{\mathrm{sound}}+\pi_{\mathrm{shortcut}})$ strictly decreases from $2/3$ throughout training.
+because the shortcut's collision mass ($0.01$) is 25 times that of all sound reasoning combined ($4\times10^{-4}$). By \cref{prop:vanilla}(ii), the ratio of the shortcut to any sound response strictly increases for as long as $p<1$, so $P(\CC\mid\CA)$ strictly decreases from $2/3$ throughout training.
 \end{example}
 
 The example generalises. Suppose sound mass $s$ is split evenly over $n$ responses with no slips, a single shortcut has mass $m$, and the wrong answers have collision mass $Q_{\mathrm{wrong}}$. Then \cref{prop:vanilla}(iii) reduces to
 \begin{equation}\label{eq:threshold}
 \dot p_c=w(p)\,s\Big[(1-p)\Big(\frac{s(1-s)}{n}-m^2\Big)+p\,Q_{\mathrm{wrong}}\Big].
 \end{equation}
-When wrong answers are diffuse ($Q_{\mathrm{wrong}}\approx0$), $p_c$ decreases exactly when $n>s(1-s)/m^2$. With $s=0.2$ and $m=0.1$ the threshold is $n=16$: $p_c$ falls once the sound mass is spread over more than sixteen equally likely responses. Since a long CoT admits far more phrasings than a bare answer, a purely tabular model predicts that the shortcut gains. Shared structure between responses changes this prediction (\cref{sec:shared}).
+When wrong answers are diffuse ($Q_{\mathrm{wrong}}\approx0$), $p_c$ decreases exactly when $n>s(1-s)/m^2$. With $s=0.2$ and $m=0.1$ the threshold is $n=16$. Since a long CoT admits far more phrasings than a bare answer, a purely tabular model predicts that the shortcut gains; shared structure between responses changes this prediction (\cref{sec:shared}).
 
 \begin{example}[$\alpha<\beta$ and $p_c$ rises]\label{ex:reversal}
 Take one sound response with mass $0.3$, slips spread over 300 responses (total $0.3$), lucky responses spread over 600 (total $0.3$), and responses that are wrong on both counts spread over 100 (total $0.1$). Then $\alpha=0.5<\beta=0.75$, and by \cref{lem:finiteG} correct CoTs receive \emph{negative} expected advantage. Under the natural gradient $p_c$ falls from $0.6$ to its limit $P_0(\CC\mid\CA)=0.5$, as \cref{prop:replicator} predicts. Under vanilla policy gradient, \cref{prop:vanilla}(iii) gives $\dot p_c=+1.43\times10^{-2}\,w(p)>0$: the probability of a correct CoT initially rises, because the single sound response is the most probable correct-answer response. By \cref{prop:vanilla}(ii) its share $P(\CC\mid\CA)$ never decreases.
@@ -248,13 +247,9 @@ A language model is tabular neither over responses nor over tokens. Two kinds of
 \[
 K_I(y,z)=\sum_{t\le L}\Big[(1-\pi(y_t\mid h_t))^2+\textstyle\sum_{b\ne y_t}\pi(b\mid h_t)^2\Big]\;+\;\big[\|\pi(\cdot\mid h)\|^2-\pi(y_{L+1}\mid h)-\pi(z_{L+1}\mid h)\big].
 \]
-Every shared-prefix term is non-negative, so responses that share long prefixes reinforce each other. In the nested policy of \cref{fig:trees}(b), the 100 sound responses share their first token, so the root sees them as one option of mass $0.2$ against a shortcut of mass $0.1$. Both options lead to reward $1$ with certainty, so at the root $\frac{d}{dt}\log\frac{\pi(\text{reason})}{\pi(\text{shortcut})}=w(p)(1-p)(0.2-0.1)>0$, and the ordering is preserved thereafter. Below the ``reason'' token every continuation is rewarded, so that node receives no gradient. Hence $P(\CC\mid\CA)$ strictly increases from $2/3$ throughout training, under the same vanilla dynamics that decrease it in the flat policy. The two policies have identical $(p_c,\alpha,\beta)$ and Theorem~1 treats them alike, yet $P(\CC\mid\CA)$ moves in opposite directions. The outcome depends on whether the variation among sound responses occurs before or after a shared prefix.
+Every shared-prefix term is non-negative, so responses that share long prefixes reinforce each other. In the nested policy of \cref{fig:trees}(b), the 100 sound responses share their first token, so the root sees them as one option of mass $0.2$ against a shortcut of mass $0.1$. Both options lead to reward $1$ with certainty, so at the root $\frac{d}{dt}\log\frac{\pi(\text{reason})}{\pi(\text{shortcut})}=w(p)(1-p)(0.2-0.1)>0$, and the ordering is preserved thereafter. Below the ``reason'' token every continuation is rewarded, so that node receives no gradient. Hence $P(\CC\mid\CA)$ strictly increases from $2/3$ throughout training, under the same vanilla dynamics that decrease it in the flat policy. The two policies have identical $(p_c,\alpha,\beta)$, so the outcome depends on whether the variation among sound responses occurs before or after a shared prefix.
 
-\paragraph{Shared parameters.} In an LLM, $K_M$ is a preconditioned empirical neural tangent kernel of sequence log-likelihoods \citep{jacot2018neural}, and it couples responses across prompts. Summing \eqref{eq:conditional} over the training distribution, $P(\CC\mid\CA)$ rises if and only if sound correct responses are, on average, more aligned with the rewarded mass of all prompts than lucky ones are. Two effects act in opposite directions.
-\begin{itemize}
-\item Sound solutions to different problems share procedures (correct algebra, correct case analysis), which plausibly aligns their gradients.
-\item Systematic shortcuts, such as copying a familiar answer, pattern-matching on surface features, or guessing a frequent value, are also self-similar across prompts. They will be co-reinforced whenever they pay off.
-\end{itemize}
+\paragraph{Shared parameters.} In an LLM, $K_M$ is a preconditioned empirical neural tangent kernel of sequence log-likelihoods \citep{jacot2018neural}, and it couples responses across prompts. Summing \eqref{eq:conditional} over the training distribution, $P(\CC\mid\CA)$ rises if and only if sound correct responses are, on average, more aligned with the rewarded mass of all prompts than lucky ones are. Two effects act in opposite directions. Sound solutions to different problems share procedures (correct algebra, correct case analysis), which plausibly aligns their gradients. Systematic shortcuts, such as copying a familiar answer, pattern-matching on surface features, or guessing a frequent value, are also self-similar across prompts and will be co-reinforced whenever they pay off.
 Which effect dominates is an empirical property of the base model. \citet{wen2025rlvr} note in their discussion of failure modes that incorrect CoTs can be reinforced when the Logic Prior fails; by \cref{ex:counter} the same can occur when it holds.
 
 \section{GRPO runs with exactly checked reasoning}
@@ -275,30 +270,11 @@ The analysis leaves the effect of answer-only reward on reasoning to be determin
 \draw[->] (u) -- (e);
 \draw[->,dashed] (e.north west) ++(0.6,0) |- ++(0,0.35) -| (s.south);
 \end{tikzpicture}
-\caption{Experimental setup. A program checks every intermediate value, so CoT correctness $c$ and answer correctness $R$ are known exactly. A blind guess of the answer is right with probability $1/5$, so lucky answers exist. The three reward arms differ only in what is rewarded.}
+\caption{Experimental setup. A program checks every intermediate value, so CoT correctness $c$ and answer correctness $R$ are known exactly. A blind guess of the answer is right with probability $1/5$, so lucky answers exist.}
 \label{fig:setup}
 \end{figure}
 
-\paragraph{Data.} We generate a synthetic task, \emph{ArithChain}, and use no external dataset. A problem starts from a value between 50 and 99 and applies four steps, each adding or subtracting a two-digit number or multiplying by 3--9; the answer is the final value modulo 5. The prompt asks for each intermediate value on its own line and contains one worked two-step example of the format. A fixed seed generates 256 training problems and 48 held-out problems, shared by all runs. The model receives no reference solutions; the only training signal is the reward on its own sampled responses, of which each run uses 12{,}800. \Cref{tab:example} shows one problem with three sampled responses.
-
-\begin{table}[t]
-\centering\footnotesize
-\begin{tabular}{@{}p{0.31\linewidth}p{0.31\linewidth}p{0.31\linewidth}@{}}
-\toprule
-\multicolumn{3}{@{}p{0.97\linewidth}@{}}{\textbf{Prompt:} Start with 93. Step 1: subtract 71. Step 2: multiply by 3. Step 3: subtract 38. Step 4: add 89. Finally take the result modulo 5. \emph{(followed by the format instruction and example)}\quad \textbf{Truth:} 22, 66, 28, 117; answer 2.}\\
-\midrule
-\textbf{Sound} ($R=1$, $c=1$) & \textbf{Lucky} ($R=1$, $c=0$) & \textbf{Wrong} ($R=0$, $c=0$)\\
-\texttt{Step 1: 93 - 71 = 22} & \texttt{Step 1: 32} & \texttt{Step 1: 93 - 71 = 22}\\
-\texttt{Step 2: 22 * 3 = 66} & \texttt{Step 2: 96} & \texttt{Step 2: 22 * 3 = 66}\\
-\texttt{Step 3: 66 - 38 = 28} & \texttt{Step 3: 58} & \texttt{Answer: 6}\\
-\texttt{Step 4: 28 + 89 = 117} & \texttt{Step 4: 187} & \\
-\texttt{Answer: 2} & \texttt{Answer: 2} & \\
-log-probability $-1.8$ & log-probability $-8.1$ & log-probability $-6.9$\\
-\bottomrule
-\end{tabular}
-\caption{One ArithChain problem and three responses sampled from the untrained Qwen2.5-1.5B-Instruct. Of 32 samples for this prompt, 13 were sound, 3 lucky and 16 wrong. The checker reads the last integer on each ``Step'' line.}
-\label{tab:example}
-\end{table}
+\paragraph{Data.} We generate a synthetic task, \emph{ArithChain}, and use no external dataset. A problem starts from a value between 50 and 99 and applies four steps, each adding or subtracting a two-digit number or multiplying by 3--9; the answer is the final value modulo 5. The prompt asks for each intermediate value on its own line and contains one worked two-step example of the format. A fixed seed generates 256 training problems and 48 held-out problems, shared by all runs. The model receives no reference solutions; the only training signal is the reward on its own sampled responses, of which each run uses 12{,}800. For the chain $93\to22\to66\to28\to117$ (answer 2), a \emph{sound} response writes all four values and answers 2, and a \emph{lucky} response writes $32, 96, 58, 187$ and still answers 2. Of 32 samples from the untrained 1.5B model for this prompt, 13 were sound, 3 lucky and 16 wrong.
 
 \paragraph{Training.} We fully fine-tune Qwen2.5-Instruct models with 0.5B, 1.5B and 3B parameters using the update that Theorem~1 analyses: on-policy sampling at temperature 1, 16 prompts with $G=8$ responses each per step, group-standardised advantages, one AdamW step per batch, and no clipping or KL term. Runs last 100 steps at learning rates $2\times10^{-8}$ and $2\times10^{-7}$. Every 5 steps we draw 16 samples on each of 48 training and 48 held-out problems (768 responses per split). The three arms reward the answer only, a fair coin flip that ignores the response, or a response whose steps and answer are all right. The 1.5B model has two seeds per arm; the other sizes have one.
 
@@ -306,15 +282,15 @@ log-probability $-1.8$ & log-probability $-8.1$ & log-probability $-6.9$\\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\linewidth]{figures/grpo_eval_curves.pdf}
-\caption{Held-out evaluation during GRPO training of Qwen2.5-1.5B-Instruct at learning rate $2\times10^{-8}$ (thick lines: mean of two seeds; thin lines: individual seeds; 768 samples per point). Rewarding only the final answer raises the probability of a correct chain of thought and the share of sound reasoning among correct answers almost as much as rewarding the checked steps. A random reward does not.}
+\includegraphics[width=0.74\linewidth]{figures/grpo_eval_curves.pdf}
+\caption{Held-out evaluation during GRPO training of Qwen2.5-1.5B-Instruct at learning rate $2\times10^{-8}$ (thick lines: mean of two seeds; thin lines: individual seeds; 768 samples per point).}
 \label{fig:evalcurves}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.86\linewidth]{figures/grpo_train_curves.pdf}
-\caption{Per-step statistics of the training batches (16 prompts $\times$ 8 samples) for the runs of \cref{fig:evalcurves}, as 5-step moving averages. Left: the reward received by each arm. Middle and right: answer and CoT accuracy of the same training batches. In the answer-only arm, CoT accuracy rises together with the reward although the reward does not depend on it.}
+\includegraphics[width=0.74\linewidth]{figures/grpo_train_curves.pdf}
+\caption{Per-step statistics of the training batches (16 prompts $\times$ 8 samples) for the runs of \cref{fig:evalcurves}, as 5-step moving averages. Left: the reward received by each arm. Middle and right: answer and CoT accuracy of the same batches.}
 \label{fig:traincurves}
 \end{figure}
 
@@ -342,20 +318,20 @@ Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
  & & step-checked & $0.40\to0.99$ & $0.62\to0.99$ & $0.64\to1.00$ \\
 \bottomrule
 \end{tabular}
-\caption{Held-out results at step 0 and step 100 of GRPO training (768 samples per entry; 1.5B entries are means of two seeds). The 3B random-reward run is discussed in the text.}
+\caption{Held-out results at step 0 and step 100 of GRPO training (768 samples per entry; 1.5B entries are means of two seeds). The 3B random-reward run is unstable and is described in the text.}
 \label{tab:llm}
 \end{table}
 
-\paragraph{Role of the Logic Prior.} The 3B model starts with $\alpha\approx\beta$, for which \cref{lem:finiteG} gives correct CoTs no expected advantage. Its $P(\CC)$ nonetheless rises from $0.62$ to $0.97$ and its $P(\CC\mid\CA)$ from $0.64$ to $0.98$, as in \cref{ex:reversal}. Concentration, the quantity identified in \cref{sec:vanilla}, is consistent with the direction of change. In every base model the sound correct responses are far more probable per sequence than the lucky ones: the mean log-probability is $-4.0$ against $-7.3$ for the 1.5B model, $-6.3$ against $-24.5$ for 0.5B, and $-1.0$ against $-2.3$ for 3B. Sound reasoning is thus concentrated and lucky answers are diffuse, which is the reverse of \cref{ex:counter}, and the rich-get-richer effect of \cref{prop:vanilla}(ii) then favours sound reasoning. The values of $\alpha$ and $\beta$ reported here are pooled over prompts, whereas the theorem is stated per prompt.
+\paragraph{Role of the Logic Prior.} The 3B model starts with $\alpha\approx\beta$, for which \cref{lem:finiteG} gives correct CoTs no expected advantage. Its $P(\CC)$ and $P(\CC\mid\CA)$ nonetheless rise to $0.97$ and $0.98$ (\cref{tab:llm}), as in \cref{ex:reversal}. Concentration, the quantity identified in \cref{sec:vanilla}, is consistent with the direction of change. In every base model the sound correct responses are far more probable per sequence than the lucky ones: the mean log-probability is $-4.0$ against $-7.3$ for the 1.5B model, $-6.3$ against $-24.5$ for 0.5B, and $-1.0$ against $-2.3$ for 3B. Sound reasoning is thus concentrated and lucky answers are diffuse, which is the reverse of \cref{ex:counter}, and the rich-get-richer effect of \cref{prop:vanilla}(ii) then favours sound reasoning. The values of $\alpha$ and $\beta$ reported here are pooled over prompts, whereas the theorem is stated per prompt.
 
 \paragraph{Single-update test.} To test \cref{cor:B} directly, we sampled 32 responses for each of 300 training and 100 held-out prompts, computed one GRPO gradient from half of the training samples, applied it, and estimated the change on the other half and on the held-out prompts by importance weighting. For the 1.5B model, a normalised SGD step of size $10^{-3}$ changes $p$ by $+0.064$, $p_c$ by $+0.058$ and $P(\CC\mid\CA)$ by $+0.048$ on training prompts (95\% bootstrap interval for the last: $[+0.043,+0.054]$), and by $+0.068$, $+0.061$ and $+0.055$ $[+0.048,+0.062]$ on held-out prompts. A sign step, which is what Adam's first update amounts to, gives the same signs, as does the 0.5B model ($+0.049$ and $+0.068$ for $P(\CC\mid\CA)$ on training and held-out prompts). The effective sample size of the weights is above $84\%$ in all these cases. The gradients of $p_c$ and $p$ are therefore aligned in these models. Since the conditional share changes, the reward-measurable dynamics of \cref{sec:replicator} do not describe them.
 
 \begin{figure}[t]
 \centering
-\begin{minipage}[c]{0.52\linewidth}
+\begin{minipage}[c]{0.46\linewidth}
 \includegraphics[width=\linewidth]{figures/grpo_alpha_beta.pdf}
 \end{minipage}\hfill
-\begin{minipage}[c]{0.44\linewidth}
+\begin{minipage}[c]{0.5\linewidth}
 \caption{$\alpha$ and $\beta$ on held-out prompts during answer-only training of the 1.5B model (learning rate $2\times10^{-8}$, two seeds). $\alpha$ goes to $1$. $\beta$ rises from $0.3$ to about $0.7$, so the gap between them narrows. Late values of $\beta$ rest on few responses, because incorrect CoTs become rare.}
 \label{fig:alphabeta}
 \end{minipage}
@@ -363,45 +339,24 @@ Model & Learning rate & Reward & $P(\CA)$ & $P(\CC)$ & $P(\CC\mid\CA)$ \\
 
 \paragraph{Evolution of $\alpha$ and $\beta$.} The paper expects $\alpha$ to grow and $\beta$ to shrink during training. \Cref{fig:alphabeta} shows $\alpha\to1$ and $\beta$ rising from $0.30$ to about $0.7$, as \cref{prop:replicator}(iii) predicts: the flawed responses that survive are those that still reach the right answer. At the higher learning rate the answer-only runs reach $P(\CA)\ge0.999$ on the training probe, after which almost no group has a non-zero advantage, and $P(\CC\mid\CA)$ stops at $0.96$ and $0.98$, against $0.995$ and $0.999$ for the step-checked runs. The residual is analogous to, but much smaller than, the plateau in the paper's own runs (\cref{sec:ev-ceiling}).
 
-\paragraph{Random-reward control.} The control is unstable. At the lower learning rate, random reward leaves the 1.5B model near its starting accuracy ($0.43\to0.40$) while $P(\CC)$ drifts down ($0.21\to0.14$). At the higher rate the two seeds end at $P(\CA)=0.07$ and $0.34$, and the single 3B run swings between $0.02$ (step 20) and $0.88$ (step 50). The expected update is zero by \cref{lem:finiteG}, but the sampled update is a random walk large enough to change the policy. The reward arms differ from the control in the direction and consistency of the change; one or two seeds do not support a stronger statement.
-
-\paragraph{Scope.} The task is synthetic and saturates within tens of steps, the models have at most 3B parameters, each configuration has at most two seeds, and training omits the clipping, length normalisation and scale of the DAPO recipe. Within this scope, answer-only GRPO improves exactly verified reasoning, and the improvement coincides with a measurable property of the base model. The runs do not establish the same for 32B models on competition mathematics, where shortcuts may be more concentrated.
+\paragraph{Random-reward control.} The control is unstable. At the lower learning rate the 1.5B model stays near its starting accuracy while $P(\CC)$ drifts down (\cref{tab:llm}). At the higher rate the two seeds end at $P(\CA)=0.07$ and $0.34$, and the single 3B run swings between $0.02$ (step 20) and $0.88$ (step 50). The expected update is zero by \cref{lem:finiteG}, but the sampled update is a random walk large enough to change the policy. With one or two seeds, the runs show only that the reward arms differ from the control in the direction and consistency of the change.
 
 \section{Evidence from published experiments}
 \label{sec:evidence}
 
-The three parameterisations make different predictions for quantities that have been measured in published work. \Cref{tab:predictions} lists four such observables with the prediction of each mechanism and the reported outcome. None of the cited papers measures the kernel covariance in \eqref{eq:conditional}, so these results can exclude a mechanism but cannot confirm one. Most coverage results also concern answers (Pass@$K$) and not reasoning (CoT-Pass@$K$).
-
-\begin{table}[t]
-\centering\footnotesize
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Observable & Reward-measurable (\cref{prop:replicator}) & Concentration (\cref{prop:vanilla}) & Sharing (\cref{sec:shared}) & Reported \\
-\midrule
-$P(\CC\mid\CA)$ on training prompts & constant & up or down with collision mass & up if sound CoTs align & rises slowly, plateaus near $0.7$ (\cref{sec:ev-ceiling}) \\
-\addlinespace
-Questions solved within $K$ samples & solved ones kept; never-solved ones stay unsolved & lost if a wrong answer is the mode & gained or lost through coupling & mostly kept; losses exceed gains (\cref{sec:ev-coverage}) \\
-\addlinespace
-Unsolved prompts & unchanged & unchanged & change through coupling & diversity drops (\cref{sec:ev-coverage}) \\
-\addlinespace
-Reward independent of the response & no change & no change in expectation & no change in expectation & gains on one model family, traced to clipping (\cref{sec:ev-idealisation}) \\
-\bottomrule
-\end{tabularx}
-\caption{Predictions of the three mechanisms and what published experiments report. Theorem~1 on its own says only that $p_c$ rises, which the first column already satisfies while holding $P(\CC\mid\CA)$ constant.}
-\label{tab:predictions}
-\end{table}
+The three parameterisations make different predictions for quantities that have been measured in published work. None of the cited papers measures the kernel covariance in \eqref{eq:conditional}, so these results can exclude a mechanism but cannot confirm one.
 
 \subsection{Training dynamics in the original paper}
 \label{sec:ev-ceiling}
 
-\citet{wen2025rlvr} reproduce DAPO on Qwen2.5-32B and track $P(\CA)$ and $P(\CC\mid\CA)$ per training prompt. They report that $P(\CA)$ approaches $1.0$ for most fully optimised questions after 400 steps, while ``the median of $P(CC|CA)^{(q)}$ is around $0.7$'' (\cref{fig:wen4}). They add that such questions ``are no longer learnable'' because an all-correct group has no valid advantage, and that ``we may not have a chance to mitigate them purely based on answer correctness as the reward.'' Their appendix calls improving $P(\CC\mid\CA)$ ``a slow and challenging process'' for both easy and hard questions.
+\citet{wen2025rlvr} reproduce DAPO on Qwen2.5-32B and track $P(\CA)$ and $P(\CC\mid\CA)$ per training prompt. They report that $P(\CA)$ approaches $1.0$ for most fully optimised questions after 400 steps, while ``the median of $P(CC|CA)^{(q)}$ is around $0.7$'' (\cref{fig:wen4}). They add that such questions ``are no longer learnable'' because an all-correct group has no valid advantage, and that ``we may not have a chance to mitigate them purely based on answer correctness as the reward.''
 
-The plateau matches the limit in \cref{prop:replicator}(iii): once $p\to1$ the update vanishes regardless of the share of sound reasoning, so $p_c$ converges to the current value of $P(\CC\mid\CA)$, which is below $1$. Theorem~1 predicts that $p_c$ increases monotonically but does not determine its limit. The rise of $P(\CC\mid\CA)$ before the plateau shows that the dynamics are not purely reward-measurable. Within the idealised update, \eqref{eq:conditional} attributes that rise to sound responses being better aligned with the rewarded mass than lucky ones, whether through concentration (\cref{sec:vanilla}) or sharing (\cref{sec:shared}). Judge leniency (\cref{sec:ev-judge}) and clipping (\cref{sec:ev-idealisation}) are further possible causes. None of these follows from $\alpha>\beta$. Theorem~1 also concerns $p_c=P(\CC)$, whereas the paper plots $P(\CC\mid\CA)$; computing $P(\CC)$ would also require the rate of slips, which the paper does not report. The paper also reports that, for RLVR starting from a distilled reasoning model, CoT-Pass@$K$ shows no distinct gap on AIME~2024 and 2025 at large $K$ (their Fig.~9), although the Logic Prior plausibly holds there at least as well.
+The plateau matches the limit in \cref{prop:replicator}(iii): once $p\to1$ the update vanishes regardless of the share of sound reasoning, so $p_c$ converges to the current value of $P(\CC\mid\CA)$, which is below $1$. Theorem~1 predicts that $p_c$ increases monotonically but does not determine its limit. The rise of $P(\CC\mid\CA)$ before the plateau shows that the dynamics are not purely reward-measurable. Within the idealised update, \eqref{eq:conditional} attributes that rise to sound responses being better aligned with the rewarded mass than lucky ones, whether through concentration (\cref{sec:vanilla}) or sharing (\cref{sec:shared}). Judge leniency (\cref{sec:ev-judge}) and clipping (\cref{sec:ev-idealisation}) are further possible causes. None of these follows from $\alpha>\beta$. Theorem~1 also concerns $p_c=P(\CC)$, whereas the paper plots $P(\CC\mid\CA)$; computing $P(\CC)$ would also require the rate of slips, which the paper does not report.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.82\linewidth]{figures/wen_fig4_training_dynamics.pdf}
-\caption{Training dynamics reproduced from \citet{wen2025rlvr} (their Fig.~4; CC~BY~4.0): per-prompt distributions over fully optimised DAPO training questions, with a central marker on each violin. The probability of a correct answer $P(\CA)$ (blue) reaches $1$ for most questions. The share of judged-correct CoTs among correct answers $P(\CC\mid\CA)$ (orange) has its central marker rise from about $0.5$ and then stay near $0.7$, with a long tail of questions answered correctly through reasoning the judge rejects.}
+\includegraphics[width=0.64\linewidth]{figures/wen_fig4_training_dynamics.pdf}
+\caption{Training dynamics reproduced from \citet{wen2025rlvr} (their Fig.~4; CC~BY~4.0): per-prompt distributions over fully optimised DAPO training questions. $P(\CA)$ (blue) reaches $1$ for most questions. The central marker of the judged $P(\CC\mid\CA)$ (orange) rises from about $0.5$ and then stays near $0.7$.}
 \label{fig:wen4}
 \end{figure}
 
@@ -410,11 +365,11 @@ The plateau matches the limit in \cref{prop:replicator}(iii): once $p\to1$ the u
 
 Coverage studies count which questions are solved at least once in $K$ samples. The per-prompt mechanisms make two predictions about that count. A question on which no correct answer is ever sampled during training receives no gradient, so it should stay unsolved. And under \cref{prop:replicator} the probability of a correct answer rises on every prompt with $0<p<1$, so a question the base model can solve should not be lost.
 
-\citet{wu2025leash} (we cite their fifth version) match verified successes question by question between base and RLVR models. Across six comparisons of 1.5B--14B models, RLVR retains most questions the base model can solve (their retention rate is about $0.93$--$0.99$), and newly solved questions make up at most $2\%$ of RLVR successes. Losses exceed gains in every model-level aggregate. For example, ProRL-1.5B-v2 loses 175 questions while gaining 48, and on AIME~2024 the base model reaches $93.3\%$ at pass@8192 against $83.3\%$ for ProRL-1.5B-v1. \citet{yue2025does} report the same asymmetry for a SimpleRLZoo-trained model on AIME~2024 at $K=1024$: $13.3\%$ of problems are solved only by the base model and none only by the RL model. \citet{qin2025decomposing} call it a ``coverage wall'': with 64 samples per problem, GRPO on Qwen2.5-1.5B-Instruct unlocks two new training problems and no new test problem, while making solutions the model already finds less sensitive to sampling temperature. \citet{yang2026crossovers} cautions that with paired inference only one of nine public RLVR checkpoints shows a statistically supported Pass@$K$ crossover, and finds that where late-$K$ loss is real it comes from ``a 2\%--3\% minority of base-solved prompts collapsing onto a repeated modal wrong answer.''
+\citet{wu2025leash} (we cite their fifth version) match verified successes question by question between base and RLVR models. Across six comparisons of 1.5B--14B models, RLVR retains most questions the base model can solve (their retention rate is about $0.93$--$0.99$), and newly solved questions make up at most $2\%$ of RLVR successes. Losses exceed gains in every model-level aggregate. For example, ProRL-1.5B-v2 loses 175 questions while gaining 48. \citet{yue2025does} report the same asymmetry for a SimpleRLZoo-trained model on AIME~2024 at $K=1024$: $13.3\%$ of problems are solved only by the base model and none only by the RL model. \citet{qin2025decomposing} call it a ``coverage wall'': with 64 samples per problem, GRPO on Qwen2.5-1.5B-Instruct unlocks two new training problems and no new test problem. \citet{yang2026crossovers} cautions that with paired inference only one of nine public RLVR checkpoints shows a statistically supported Pass@$K$ crossover, and finds that where late-$K$ loss is real it comes from ``a 2\%--3\% minority of base-solved prompts collapsing onto a repeated modal wrong answer.''
 
-Every per-prompt mechanism predicts negligible expansion, so that observation does not discriminate between them. Shrinkage does, since reward-measurable dynamics cannot produce it: losing prompts requires either the rich-get-richer bias of \cref{prop:vanilla}, with a wrong answer as the mode, or cross-prompt coupling. \citet{song2025outcome} provide evidence for the coupling. They note that if training were independent across questions, RL could never fall below the base model on unsolved questions, since those receive zero gradient. They then measure that RL lowers the number of distinct answers sampled on average and yields ``even lower diversity on the unsolved questions,'' which they call a ``transfer of diversity degradation.'' This transfer indicates that the kernel $K_M$ between responses to different prompts is substantial, and that it propagates concentration. \citet{matsutani2025squeezes} see the same concentration in reasoning paths, where RL steepens the decay of step-visitation frequency about $2.5$-fold.
+Negligible expansion is predicted by every per-prompt mechanism. Shrinkage is not, since reward-measurable dynamics cannot produce it: losing prompts requires either the rich-get-richer bias of \cref{prop:vanilla}, with a wrong answer as the mode, or cross-prompt coupling. \citet{song2025outcome} provide evidence for the coupling. They note that if training were independent across questions, RL could never fall below the base model on unsolved questions, since those receive zero gradient. They then measure that RL lowers the number of distinct answers sampled on average and yields ``even lower diversity on the unsolved questions,'' which they call a ``transfer of diversity degradation.'' This transfer indicates that the kernel $K_M$ between responses to different prompts is substantial, and that it propagates concentration. \citet{matsutani2025squeezes} see the same concentration in reasoning paths, where RL steepens the decay of step-visitation frequency about $2.5$-fold.
 
-These studies count correct answers and therefore do not directly address the claim of \citet{wen2025rlvr}, which concerns reasoning. The only manual check of CoTs that we found is by \citet{yue2025does}. On the hardest AIME~2024 questions, after filtering out guessable ones, the base model answered seven, and five of the six unambiguous cases had at least one correct CoT; the RL model answered six, four with a correct CoT. The sample is small and comes from a 7B model, but it gives no indication that the base model's successes at large $K$ are mostly lucky.
+These studies count correct answers, whereas the claim of \citet{wen2025rlvr} concerns reasoning. The only manual check of CoTs that we found is by \citet{yue2025does}: on the hardest AIME~2024 questions, after filtering out guessable ones, the base model answered seven, and five of the six unambiguous cases had at least one correct CoT; the RL model answered six, four with a correct CoT. The sample is small and comes from a 7B model, but it gives no indication that the base model's successes at large $K$ are mostly lucky.
 
 \subsection{Reasoning under outcome reward}
 \label{sec:ev-shortcuts}
@@ -432,13 +387,13 @@ Dependence on the task and on the starting policy is expected if the outcome is 
 
 The CoT-Pass@$K$ gap and the rise of $P(\CC\mid\CA)$ reported in the paper both depend on an LLM judge (DeepSeek-R1-0528-Qwen3-8B). The paper verifies each CoT $n=3$ times and argues that the false-positive rate of the all-correct rule decays as $p_{\mathrm{fp}}^{\,n}$.
 
-\paragraph{Repeated verification.} That decay requires verdicts on the same CoT to be independent with a common error rate. Let $q(y)$ be the judge's false-positive probability on a particular flawed CoT $y$. Even with conditionally independent verdicts, the all-correct false-positive rate is $\E_y[q(y)^n]\ge(\E_y q(y))^n$ by Jensen's inequality, with equality only if $q$ is constant across CoTs. If a fraction $f$ of flawed CoTs consistently fools the judge ($q=1$), the rate stays above $f$ for every $n$. The same argument applies to false negatives under the any-correct rule. Judge errors that persist for particular CoTs are plausible in practice, in which case the shaded bands in the paper's Fig.~2 understate the uncertainty of the verifier.
+\paragraph{Repeated verification.} That decay requires verdicts on the same CoT to be independent with a common error rate. Let $q(y)$ be the judge's false-positive probability on a particular flawed CoT $y$. Even with conditionally independent verdicts, the all-correct false-positive rate is $\E_y[q(y)^n]\ge(\E_y q(y))^n$ by Jensen's inequality, with equality only if $q$ is constant across CoTs. If a fraction $f$ of flawed CoTs consistently fools the judge ($q=1$), the rate stays above $f$ for every $n$. The same argument applies to false negatives under the any-correct rule, so the shaded bands in the paper's Fig.~2 understate the uncertainty of the verifier if judge errors persist for particular CoTs.
 
-\paragraph{An external audit.} \citet{tasalti2026audit} test the verification step under the metric's own protocol. They corrupt correct solutions with deterministic edits and ask three judges, including the one the metric specifies, to assess 720 solutions per condition (\cref{fig:judge}). The specified judge accepts $90\%$ of clean solutions and $92\%$ of solutions in which an intermediate number has been changed so that the surrounding steps no longer support it. The other two judges behave the same way ($93\%$ against $93\%$, $98\%$ against $98\%$). Those two reject sharply only when the final answer is wrong, and the specified judge still accepts $71\%$ of solutions whose final answer has been corrupted. The audit confirms that the metric separates Pass@$K$ from CoT-Pass@$K$ on the original Qwen2.5 base solver, so the gap reported in the paper is reproducible; its size, however, depends on a judge that does not detect the tested errors. On current-generation solvers the difference Pass@$K-{}$CoT-Pass@$K$ averages $4.1$ points, against $19.7$ on the earlier generation (Qwen2.5-7B and Qwen2.5-32B base models, the latter being the paper's base model). For calibration, \citet{dekoninck2025open} report $83.8\%$ accuracy for o4-mini and $89.3\%$ for GPT-5 as judges of human-graded proofs, on which two human graders agree $90.4\%$ of the time.
+\paragraph{An external audit.} \citet{tasalti2026audit} test the verification step under the metric's own protocol. They corrupt correct solutions with deterministic edits and ask three judges, including the one the metric specifies, to assess 720 solutions per condition (\cref{fig:judge}). The specified judge accepts $90\%$ of clean solutions and $92\%$ of solutions in which an intermediate number has been changed so that the surrounding steps no longer support it. The other two judges behave the same way. Those two reject sharply only when the final answer is wrong, and the specified judge still accepts $71\%$ of solutions whose final answer has been corrupted. The audit confirms that the metric separates Pass@$K$ from CoT-Pass@$K$ on the original Qwen2.5 base solver, so the gap reported in the paper is reproducible; its size, however, depends on a judge that does not detect the tested errors. On current-generation solvers the difference Pass@$K-{}$CoT-Pass@$K$ averages $4.1$ points, against $19.7$ on the earlier generation (Qwen2.5-7B and Qwen2.5-32B base models, the latter being the paper's base model). For calibration, \citet{dekoninck2025open} report $83.8\%$ accuracy for o4-mini and $89.3\%$ for GPT-5 as judges of human-graded proofs, on which two human graders agree $90.4\%$ of the time.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[x=3.6cm,y=0.027cm,every node/.style={font=\footnotesize}]
+\begin{tikzpicture}[x=3.6cm,y=0.02cm,every node/.style={font=\footnotesize}]
 \foreach \v in {0,25,50,75,100} { \draw[black!15] (-0.45,\v) -- (2.5,\v); \node[anchor=east] at (-0.47,\v) {\v}; }
 \node[rotate=90] at (-0.72,50) {solutions accepted (\%)};
 \foreach \name/\a/\b/\c [count=\i from 0] in {V4-Flash/93/93/18,Qwen3.6/98/98/34,{R1-distill (the metric's judge)}/90/92/71} {
@@ -452,7 +407,7 @@ The CoT-Pass@$K$ gap and the rise of $P(\CC\mid\CA)$ reported in the paper both 
 \fill[cB] (0.42,126) rectangle (0.49,136); \node[anchor=west] at (0.5,131) {wrong intermediate number};
 \fill[cC] (1.68,126) rectangle (1.75,136); \node[anchor=west] at (1.76,131) {wrong final answer only};
 \end{tikzpicture}
-\caption{Share of solutions accepted by three LLM judges under the CoT-Pass@$K$ protocol (majority of verdicts), for 720 correct solutions and two corrupted versions of them. Drawn from the pooled rates reported in the text of \citet{tasalti2026audit}. R1-distill is DeepSeek-R1-0528-Qwen3-8B, the judge used by \citet{wen2025rlvr}. No judge reacts to a corrupted intermediate step, and the metric's own judge accepts most solutions whose final answer is wrong.}
+\caption{Share of solutions accepted by three LLM judges under the CoT-Pass@$K$ protocol (majority of verdicts), for 720 correct solutions and two corrupted versions of them. Drawn from the pooled rates reported in the text of \citet{tasalti2026audit}. R1-distill is DeepSeek-R1-0528-Qwen3-8B, the judge used by \citet{wen2025rlvr}.}
 \label{fig:judge}
 \end{figure}
 
@@ -466,17 +421,16 @@ Theorem~1 and our analysis both concern the unclipped, on-policy update. \Cref{l
 Practical GRPO therefore contains terms that the simplified update omits, and at least one of them acts as a rich-get-richer force like that of \cref{prop:vanilla}(ii). \citet{liu2025understanding} identify another: dividing the loss of each response by its length penalises long incorrect responses less, so responses lengthen even when the reward no longer improves.
 
 \section{Limitations}
-The analysis uses the same idealisation as Theorem~1: on-policy updates without clipping or a KL term, treated as a gradient flow and, except in \cref{sec:shared}, one prompt at a time. Clipping alone can change what is learned (\cref{sec:ev-idealisation}), so the propositions describe mechanisms and do not constitute a complete model of GRPO. For language models the kernel results identify the quantity to measure but not its value. The comparison in \cref{sec:evidence} relies on experiments by other groups, which differ in models, training recipes and evaluation protocols; several are preprints, and the coverage results concern answers and not reasoning.
+The analysis uses the same idealisation as Theorem~1: on-policy updates without clipping or a KL term, treated as a gradient flow and, except in \cref{sec:shared}, one prompt at a time. Clipping alone can change what is learned (\cref{sec:ev-idealisation}), so the propositions describe mechanisms and do not constitute a complete model of GRPO. For language models the kernel results identify the quantity to measure but not its value. The comparison in \cref{sec:evidence} relies on experiments by other groups, which differ in models, training recipes and evaluation protocols; several are preprints.
 
-Our runs are limited to one synthetic task, models of at most 3B parameters, one or two seeds per configuration, and an unstable random-reward control. We also ran a small replication on the paper's training data: answer-only GRPO on Qwen2.5-3B-Instruct for 150 steps on 2{,}000 DAPO-Math problems, with four seeds and the paper's judge. On 1{,}000 held-out problems the answer accuracy changed by $-0.014$, $-0.098$, $+0.021$ and $+0.009$ from a base value of $0.175$; one seed diverged, and a random-reward run changed by $+0.017$. The judged $P(\CC\mid\CA)$ did not rise in any seed, but 22--35\% of the judge's verdicts could not be parsed. With a base accuracy below $20\%$, on average two to three of eight groups per step carried a reward signal, so the run is too short to test the paper's claim in its own setting, and we report it only as a limitation.
+Our runs are limited to one synthetic task that saturates within tens of steps, models of at most 3B parameters, one or two seeds per configuration, and an unstable random-reward control; they omit the clipping, length normalisation and scale of the DAPO recipe. They do not establish the same result for 32B models on competition mathematics, where shortcuts may be more concentrated. We also ran a small replication on the paper's training data: answer-only GRPO on Qwen2.5-3B-Instruct for 150 steps on 2{,}000 DAPO-Math problems, with four seeds and the paper's judge. On 1{,}000 held-out problems the answer accuracy changed by $-0.014$, $-0.098$, $+0.021$ and $+0.009$ from a base value of $0.175$; one seed diverged, and a random-reward run changed by $+0.017$. The judged $P(\CC\mid\CA)$ did not rise in any seed, but 22--35\% of the judge's verdicts could not be parsed. With a base accuracy below $20\%$, on average two to three of eight groups per step carried a reward signal, so the run is too short to test the paper's claim in its own setting.
 
 \section{Conclusion}
-Theorem~1 of \citet{wen2025rlvr} establishes that correct CoTs have positive expected advantage under answer-only GRPO, and we have shown that this holds for every group size. The further claim that the probability of correct CoTs increases requires an additional condition: the gradient of $P(\text{correct CoT})$ must be aligned with the gradient of $P(\text{correct answer})$ under the optimiser's preconditioner. Where this condition reduces to $\alpha>\beta$, the fraction of sound reasoning among correct answers cannot change, although that fraction is the quantity the paper presents as evidence. Under other parameterisations $\alpha>\beta$ is neither necessary nor sufficient.
+Part (A) of Theorem~1 holds for every group size. Part (B) requires an additional condition: the gradient of $P(\text{correct CoT})$ must be aligned with the gradient of $P(\text{correct answer})$ under the optimiser's preconditioner. Where this condition reduces to $\alpha>\beta$, the fraction of sound reasoning among correct answers, which the paper presents as evidence, cannot change. On a task with exactly verified reasoning the paper's empirical claim holds, but Theorem~1 does not account for it, since the 3B model improved with $\alpha\approx\beta$ and $\beta$ rose during training.
 
-In our experiments with exactly verified reasoning, answer-only GRPO raised the probability of a correct chain of thought from about $0.2$ to $0.9$ on held-out prompts, close to the result of a step-checked reward. The empirical claim of the paper therefore holds on this task. Theorem~1 does not account for it: the 3B model improved with $\alpha\approx\beta$, $\beta$ rose during training, and in every model sound responses were far more probable than lucky ones. Published results are consistent with this view, and an independent audit shows that the judge behind CoT-Pass@$K$ accepts corrupted reasoning about as often as clean reasoning.
+The effect of RLVR on reasoning therefore appears to depend on a property of the base model that can be measured before training, namely how concentrated and how widely shared its sound reasoning is relative to its shortcuts. On our task this property favoured sound reasoning. Whether it does so for larger models on harder tasks, where the paper's own runs retain a substantial share of flawed reasoning, remains to be measured.
 
-These findings suggest that the effect of RLVR on reasoning depends on a property of the base model that can be measured before training, namely how concentrated and how widely shared its sound reasoning is relative to its shortcuts. On our task this property favoured sound reasoning. Whether it does so for larger models on harder tasks, where the paper's own runs retain a substantial share of flawed reasoning, remains to be measured.
-
+\clearpage
 \begin{thebibliography}{99}\setlength{\itemsep}{2pt}\small
 \bibitem[Agarwal et~al.(2021)]{agarwal2021theory} A.~Agarwal, S.~M. Kakade, J.~D. Lee, and G.~Mahajan. On the theory of policy gradient methods: Optimality, approximation, and distribution shift. \emph{JMLR}, 22(98), 2021.
 \bibitem[Ahmadian et~al.(2024)]{ahmadian2024back} A.~Ahmadian et~al. Back to basics: Revisiting REINFORCE-style optimization for learning from human feedback in LLMs. In \emph{ACL}, 2024.
